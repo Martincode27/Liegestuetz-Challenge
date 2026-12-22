@@ -4,168 +4,343 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#111111">
-<title>Liegestütze</title>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#e8402e">
+<title>Liegestütz-Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0}
-html,body{height:100%;background:#111;color:#fff;font:600 17px/1.4 Archivo,system-ui,sans-serif;overflow:hidden}
-#stage{position:fixed;inset:0}
-canvas{width:100%;height:100%;object-fit:cover;display:block}
-video{display:none}
-#top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;text-align:center;background:linear-gradient(#000a,#0000)}
-#goal{font-size:17px;opacity:.9}
-#n{position:fixed;left:0;right:0;top:28%;text-align:center;font:900 min(42vw,220px)/1 Archivo,sans-serif;text-shadow:0 4px 24px #000a;pointer-events:none}
-#n small{display:block;font-size:20px;font-weight:600;opacity:.85;margin-top:8px}
-#status{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 118px);text-align:center;font-size:16px;text-shadow:0 1px 6px #000}
-#bottom{position:fixed;left:0;right:0;bottom:0;padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;gap:12px;justify-content:center;align-items:center;background:linear-gradient(#0000,#000a)}
-#go{flex:1;max-width:420px;min-height:72px;border:0;border-radius:40px;background:#e8402e;color:#fff;font:900 26px Archivo,sans-serif}
-#go.stop{background:#fff;color:#111}
-#go:disabled{opacity:.5}
-#flip{width:60px;height:60px;border-radius:50%;border:2px solid #fff8;background:#0006;color:#fff;font-size:24px}
-#up{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 56px);color:#fff;font-size:14px;opacity:.8}
-#up input{display:none}
-button:focus-visible,#up:focus-within{outline:3px solid #fff;outline-offset:3px}
+:root{--acc:#e8402e;--ink:#141414;--bg:#fff;--mut:#6a6a6a;--card:#f3f3f3;--line:#e2e2e2;--ok:#141414}
+@media(prefers-color-scheme:dark){:root{--ink:#f2f2f2;--bg:#121212;--mut:#a5a5a5;--card:#1e1e1e;--line:#2e2e2e;--ok:#f2f2f2}}
+*{box-sizing:border-box;margin:0;min-width:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 Archivo,system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+
+/* Heute */
+#hero{background:var(--acc);color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 0 22px}
+#hero .lbl{font-weight:600;opacity:.9}
+#today{font:900 clamp(64px,22vw,112px)/1 Archivo,sans-serif;margin:6px 0 2px}
+#today span{font-size:.38em;font-weight:800;opacity:.85}
+#rest{font-weight:600;font-size:18px}
+.track{height:10px;background:#ffffff40;border-radius:6px;margin:14px 0 18px;overflow:hidden}
+.track i{display:block;height:100%;background:#fff;width:0;transition:width .4s}
+#start{width:100%;min-height:64px;border:0;border-radius:36px;background:#fff;color:var(--acc);font-weight:900;font-size:22px}
+#start:disabled{opacity:.6}
+#load{font-size:14px;opacity:.9;margin-top:8px;text-align:center}
+
+section{padding:22px 0 4px}
+h2{font-size:20px;font-weight:800;margin-bottom:10px}
+.sets{list-style:none;padding:0}
+.sets li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sets b{font-size:22px;font-weight:900;min-width:2.6em}
+.sets span{flex:1;color:var(--mut)}
+.sets button{border:0;background:none;color:var(--mut);min-height:44px;padding:0 6px;font-size:14px}
+.sets .ask{color:var(--acc);font-weight:800}
+.empty{color:var(--mut)}
+
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--card);border-radius:12px;padding:12px 10px}
+.stat b{display:block;font-size:24px;font-weight:900;line-height:1.1}
+.stat span{font-size:13px;color:var(--mut)}
+#banner{background:var(--ink);color:var(--bg);border-radius:12px;padding:14px;font-weight:800;margin-top:10px}
+
+/* Kalender */
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mhead button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--ink);font-size:20px}
+.mhead button:disabled{opacity:.3}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{font-size:12px;color:var(--mut);text-align:center;padding-bottom:2px}
+.day{aspect-ratio:1;border-radius:9px;background:var(--card);border:0;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;font-weight:800;line-height:1.1;padding:0}
+.day small{font-size:10px;font-weight:600;opacity:.75}
+.day.done{background:var(--acc);color:#fff}
+.day.part{background:linear-gradient(to top,#e8402e66 var(--p),var(--card) var(--p))}
+.day.jok{background:var(--ink);color:var(--bg)}
+.day.miss{outline:2px solid var(--acc);outline-offset:-2px;color:var(--acc)}
+.day.fut{opacity:.45}
+.day.now{box-shadow:0 0 0 3px var(--ink)}
+.day.sel{transform:scale(.92)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+#dayInfo{margin-top:12px;background:var(--card);border-radius:12px;padding:12px 14px}
+footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-bottom) + 24px)}
+
+/* Kamera */
+#cam{position:fixed;inset:0;background:#000;z-index:10;color:#fff}
+#cam canvas{width:100%;height:100%;object-fit:cover;display:block}
+#cam video{display:none}
+#camTop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 14px;text-align:center;font-weight:800;font-size:18px;background:#000a;transition:background .2s}
+#camTop.go{background:#1f9d4c}
+#camTop.lost{background:#000a}
+#cnt{position:absolute;left:0;right:0;top:22%;text-align:center;font:900 min(44vw,230px)/1 Archivo,sans-serif;text-shadow:0 4px 24px #000c;pointer-events:none}
+#cnt small{display:block;font-size:20px;font-weight:600;margin-top:6px}
+#camBot{position:absolute;left:0;right:0;bottom:0;padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;gap:12px;align-items:center;background:linear-gradient(#0000,#000b)}
+#done{flex:1;min-height:68px;border:0;border-radius:36px;background:#fff;color:#111;font-weight:900;font-size:24px}
+#flip,#cancel{min-width:60px;height:60px;border-radius:30px;border:2px solid #fff8;background:#0006;color:#fff;font-size:15px;font-weight:700;padding:0 12px}
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="cv"></canvas><video id="vid" muted playsinline autoplay></video></div>
-<div id="top"><div id="goal"></div></div>
-<label id="up">Video hochladen<input type="file" id="file" accept="video/*"></label>
-<div id="n">0<small>Liegestütze</small></div>
-<div id="status">Wird geladen …</div>
-<div id="bottom">
-<button id="flip" aria-label="Kamera wechseln" hidden>⟲</button>
-<button id="go" disabled>Start</button>
+<div id="hero"><div class="wrap">
+<div class="lbl" id="dayLbl">Heute</div>
+<div id="today">0<span> / 0</span></div>
+<div id="rest"></div>
+<div class="track"><i id="bar"></i></div>
+<button id="start" disabled>Satz starten</button>
+<div id="load">Erkennung wird geladen …</div>
+</div></div>
+
+<div class="wrap">
+<section>
+<h2>Sätze heute</h2>
+<ul class="sets" id="sets"></ul>
+</section>
+
+<section>
+<h2>Stand</h2>
+<div class="stats">
+<div class="stat"><b id="sTotal">0</b><span>gesamt</span></div>
+<div class="stat"><b id="sStreak">0</b><span>Tage Serie</span></div>
+<div class="stat"><b id="sJoker">14</b><span>Joker übrig</span></div>
+</div>
+<div id="banner" hidden></div>
+</section>
+
+<section>
+<div class="mhead"><button id="prev" aria-label="Vormonat">‹</button><h2 id="mName" style="margin:0"></h2><button id="next" aria-label="Nächster Monat">›</button></div>
+<div class="grid" id="cal"></div>
+<div class="legend"><span><i style="background:var(--acc)"></i>geschafft</span><span><i style="background:#e8402e66"></i>angefangen</span><span><i style="background:var(--ink)"></i>Joker</span><span><i style="outline:2px solid var(--acc);outline-offset:-2px"></i>verpasst</span></div>
+<div id="dayInfo" hidden></div>
+</section>
+
+<footer>Regeln: Tag 1 = 1 Liegestütz bis Tag 365 = 365. Ein Tag zählt bis 23:59 Uhr, vorarbeiten oder nachholen geht nicht. Ein verpasster Tag kostet automatisch einen Joker (14 im Jahr). Ohne Joker ist man raus und zahlt das Essen. Gespeichert wird vorerst nur auf diesem Handy.</footer>
+</div>
+
+<div id="cam" hidden>
+<canvas id="cv"></canvas><video id="vid" muted playsinline autoplay></video>
+<div id="camTop">Geh in Liegestützposition</div>
+<div id="cnt">0<small>Liegestütze</small></div>
+<div id="camBot"><button id="cancel">Abbruch</button><button id="done">Fertig</button><button id="flip" aria-label="Kamera wechseln">⟲</button></div>
 </div>
 
 <script type="module">
 const $ = i => document.getElementById(i);
-const cv = $('cv'), ctx = cv.getContext('2d'), vid = $('vid');
-const DOWN = 100, UP = 145; // Ellbogenwinkel: tiefer als 100° = unten, über 145° = oben
-let lm = null, stream = null, facing = 'user', ts = 0, running = false, count = 0, st = 'up', ema = null, low = 180, audio = null;
-const say = t => $('status').textContent = t;
-const show = () => { $('n').firstChild.nodeValue = count; };
+const START = new Date(2027, 0, 1), JOKER = 14, PROBE = 20;
+const MON = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 
-// Ziel heute
-{
-  const d = new Date(), y = d.getFullYear(), start = new Date(2027, 0, 1);
-  const day = Math.floor((new Date(y, d.getMonth(), d.getDate()) - new Date(y, 0, 1)) / 864e5) + 1;
-  $('goal').textContent = d < start ? 'Probelauf · Challenge startet am 1. Januar' : `Tag ${day} · Ziel heute: ${day} Liegestütze`;
+// ---------- Daten (vorerst auf dem Handy) ----------
+const KEY = 'liegestuetz.v1';
+let data = { days: {} };
+try { data = JSON.parse(localStorage.getItem(KEY)) || data; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today0 = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const doy = d => Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
+const target = d => d.getFullYear() === 2027 ? doy(d) : PROBE;
+const doneOn = d => (data.days[iso(d)]?.sets || []).reduce((s, x) => s + x.n, 0);
+const fmtN = n => n.toLocaleString('de-DE');
+
+// Jahresauswertung: verpasste Tage verbrauchen automatisch Joker
+function year() {
+  const t = today0(); let used = 0, lost = null, total = 0, jok = new Set();
+  for (let d = new Date(START); d < t && d.getFullYear() === 2027; d.setDate(d.getDate() + 1)) {
+    if (doneOn(d) < target(d)) { if (used < JOKER) { used++; jok.add(iso(d)); } else if (!lost) lost = new Date(d); }
+  }
+  for (const k in data.days) if (k.startsWith('2027')) total += data.days[k].sets.reduce((s, x) => s + x.n, 0);
+  let streak = 0; const d = new Date(t);
+  if (doneOn(d) < target(d)) d.setDate(d.getDate() - 1);
+  while (doneOn(d) >= target(d) && (d >= START || d.getFullYear() === 2026) && doneOn(d) > 0) { streak++; d.setDate(d.getDate() - 1); }
+  return { used, lost, total, jok, streak };
 }
 
-function beep() {
+// ---------- Startseite ----------
+let view = new Date(today0().getFullYear(), today0().getMonth(), 1), sel = null, delAsk = null;
+function render() {
+  const t = today0(), goal = target(t), done = doneOn(t), y = year();
+  $('dayLbl').textContent = t < START ? 'Probelauf · Challenge startet am 1. Januar' : `Tag ${doy(t)} von 365`;
+  $('today').innerHTML = `${done}<span> / ${goal}</span>`;
+  $('rest').textContent = done >= goal ? 'Geschafft für heute ✓' : `Noch ${goal - done} Liegestütze bis 23:59 Uhr`;
+  $('bar').style.width = Math.min(100, done / goal * 100) + '%';
+
+  const sets = data.days[iso(t)]?.sets || [];
+  $('sets').innerHTML = sets.length ? sets.map((s, i) => `<li><b>${s.n}</b><span>${s.time} Uhr</span>${delAsk === i ? `<button class="ask" data-del="${i}">Wirklich löschen?</button>` : `<button data-ask="${i}">Löschen</button>`}</li>`).join('') : '<li class="empty">Noch kein Satz heute.</li>';
+
+  $('sTotal').textContent = fmtN(y.total);
+  $('sStreak').textContent = y.streak;
+  $('sJoker').textContent = JOKER - y.used;
+  $('banner').hidden = !y.lost;
+  if (y.lost) $('banner').textContent = `Am ${y.lost.toLocaleDateString('de-DE')} verpasst, keine Joker mehr: du zahlst das Essen.`;
+
+  // Kalender
+  const m = view.getMonth(), yr = view.getFullYear();
+  $('mName').textContent = `${MON[m]} ${yr}`;
+  $('prev').disabled = yr * 12 + m <= 2026 * 12 + 11;
+  $('next').disabled = yr * 12 + m >= 2027 * 12 + 11;
+  let h = ['Mo','Di','Mi','Do','Fr','Sa','So'].map(w => `<div class="wd">${w}</div>`).join('');
+  const first = new Date(yr, m, 1), pad = (first.getDay() + 6) % 7;
+  h += '<div></div>'.repeat(pad);
+  for (let d = new Date(first); d.getMonth() === m; d.setDate(d.getDate() + 1)) {
+    const k = iso(d), n = doneOn(d), g = target(d);
+    let c = 'day';
+    if (d > t) c += ' fut';
+    else if (n >= g) c += ' done';
+    else if (y.jok.has(k)) c += ' jok';
+    else if (d < t && d >= START) c += ' miss';
+    else if (n > 0) c += ' part';
+    if (+d === +t) c += ' now';
+    if (sel === k) c += ' sel';
+    const sub = y.jok.has(k) ? 'Joker' : d.getFullYear() === 2027 ? `${n}/${g}` : n ? n : '';
+    h += `<button class="${c}" data-k="${k}" style="--p:${Math.min(100, n / g * 100)}%">${d.getDate()}<small>${sub}</small></button>`;
+  }
+  $('cal').innerHTML = h;
+  if (sel) {
+    const d = new Date(sel + 'T12:00'), s = data.days[sel]?.sets || [];
+    $('dayInfo').hidden = false;
+    $('dayInfo').textContent = `${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}: ` +
+      (y.jok.has(sel) ? 'Joker eingesetzt. ' : '') + (s.length ? `${doneOn(d)} von ${target(d)} in ${s.length} ${s.length === 1 ? 'Satz' : 'Sätzen'} (${s.map(x => x.n).join(' + ')}).` : 'Keine Sätze.');
+  } else $('dayInfo').hidden = true;
+}
+$('sets').onclick = e => {
+  const a = e.target.dataset.ask, d = e.target.dataset.del;
+  if (a != null) { delAsk = +a; render(); }
+  if (d != null) { data.days[iso(today0())].sets.splice(+d, 1); delAsk = null; save(); render(); }
+};
+$('cal').onclick = e => { const k = e.target.closest('.day')?.dataset.k; if (k) { sel = sel === k ? null : k; render(); } };
+$('prev').onclick = () => { view.setMonth(view.getMonth() - 1); render(); };
+$('next').onclick = () => { view.setMonth(view.getMonth() + 1); render(); };
+render();
+setInterval(() => { if ($('cam').hidden) render(); }, 60000);
+
+// ---------- Erkennung ----------
+// Gezählt wird nur, wenn der ganze Körper waagerecht und gestreckt im Bild ist,
+// die Hände unten am Boden sind und Ellbogen UND Schultern eine echte Bewegung machen.
+const P = (l, i, W, H) => ({ x: l[i].x * W, y: l[i].y * H, v: l[i].visibility ?? 0 });
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function ang(a, b, c) {
+  const v1 = [a.x - b.x, a.y - b.y], v2 = [c.x - b.x, c.y - b.y], d = Math.hypot(...v1) * Math.hypot(...v2);
+  return d ? Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / d))) * 180 / Math.PI : 0;
+}
+function pose(l, W, H) {
+  const side = [[11, 13, 15, 23, 25, 27], [12, 14, 16, 24, 26, 28]]
+    .map(ix => ix.map(i => P(l, i, W, H)))
+    .sort((a, b) => b.reduce((s, p) => s + p.v, 0) - a.reduce((s, p) => s + p.v, 0))[0];
+  const [sh, el, wr, hip, kn, an] = side;
+  if ([sh, el, wr, hip].some(p => p.v < .5)) return { ok: false, why: 'Ganzen Körper seitlich ins Bild' };
+  const foot = an.v >= .4 ? an : kn.v >= .4 ? kn : null;
+  if (!foot) return { ok: false, why: 'Beine sind nicht im Bild' };
+  const len = dist(sh, foot);
+  const tilt = Math.abs(Math.atan2(foot.y - sh.y, foot.x - sh.x) * 180 / Math.PI);
+  const flat = Math.min(tilt, 180 - tilt) < 35;
+  const straight = ang(sh, hip, foot) > 140;
+  const handsDown = wr.y > sh.y && Math.abs(wr.y - foot.y) < .35 * len;
+  const arm = (dist(sh, el) + dist(el, wr)) / len;
+  if (!flat || !straight || !handsDown || arm < .2 || arm > .9) return { ok: false, why: 'Geh in Liegestützposition' };
+  return { ok: true, el: ang(sh, el, wr), sh: sh.y, len };
+}
+
+const cv = $('cv'), ctx = cv.getContext('2d'), vid = $('vid');
+let lm = null, stream = null, facing = 'user', ts = 0, on = false, audio = null;
+let S; // Zählzustand
+const reset = () => S = { st: 'wait', n: 0, ema: null, okSince: 0, lostSince: 0, top: 0, low: 180, deep: 0, last: 0 };
+
+function tone(f, d = .12) {
   try {
     const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.value = 880; g.gain.setValueAtTime(.25, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .15);
-    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .15);
+    o.frequency.value = f; g.gain.setValueAtTime(.3, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
   } catch {}
 }
-
-// Ellbogenwinkel der besser sichtbaren Körperseite
-function measure(l, W, H) {
-  const v = a => a.reduce((s, i) => s + (l[i]?.visibility || 0), 0);
-  const s = v([11, 13, 15]) >= v([12, 14, 16]) ? [11, 13, 15] : [12, 14, 16];
-  const [a, b, c] = s.map(i => [l[i].x * W, l[i].y * H]);
-  if (s.some(i => (l[i].visibility || 0) < .3)) return null;
-  const v1 = [a[0] - b[0], a[1] - b[1]], v2 = [c[0] - b[0], c[1] - b[1]];
-  const d = Math.hypot(...v1) * Math.hypot(...v2);
-  return d ? Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / d))) * 180 / Math.PI : null;
-}
-function step(a) {
-  if (a == null) return;
-  ema = ema == null ? a : ema * .5 + a * .5;
-  if (st === 'up') { if (ema < UP - 15) { st = 'down'; low = ema; } }
-  else {
-    low = Math.min(low, ema);
-    if (ema >= UP) { if (low <= DOWN) { count++; show(); beep(); } st = 'up'; }
+function step(p, now) {
+  const top = $('camTop');
+  if (!p.ok) {
+    S.okSince = 0;
+    if (S.st !== 'wait') { S.lostSince ||= now; if (now - S.lostSince > 1500) { S.st = 'wait'; S.ema = null; } }
+    top.className = S.st === 'wait' ? 'lost' : 'go';
+    if (S.st === 'wait') top.textContent = p.why;
+    return;
+  }
+  S.lostSince = 0;
+  S.ema = S.ema == null ? p.el : S.ema * .5 + p.el * .5;
+  const a = S.ema;
+  if (S.st === 'wait') {
+    // erst zählen, wenn man ruhig oben in der Position ist
+    if (a > 150) { S.okSince ||= now; if (now - S.okSince > 700) { S.st = 'up'; S.top = p.sh; tone(660, .08); setTimeout(() => tone(990, .12), 120); } }
+    else S.okSince = 0;
+    top.className = 'lost'; top.textContent = S.st === 'up' ? 'Los!' : 'Arme strecken und kurz halten';
+    if (S.st === 'up') top.className = 'go';
+    return;
+  }
+  top.className = 'go'; top.textContent = 'Läuft – bei jedem Liegestütz piept es';
+  if (S.st === 'up') {
+    S.top = Math.min(S.top * .9 + p.sh * .1, p.sh); // höchste Schulterposition oben
+    if (a < 135) { S.st = 'down'; S.low = a; S.deep = p.sh; }
+  } else {
+    S.low = Math.min(S.low, a); S.deep = Math.max(S.deep, p.sh);
+    if (a > 150) {
+      const drop = (S.deep - S.top) / p.len;
+      if (S.low <= 100 && drop > .07 && now - S.last > 500) { S.n++; S.last = now; tone(880); $('cnt').firstChild.nodeValue = S.n; }
+      S.st = 'up'; S.top = p.sh;
+    }
   }
 }
-function draw(res, mirror) {
+function draw(res) {
   const W = vid.videoWidth, H = vid.videoHeight; if (!W) return;
   if (cv.width !== W) { cv.width = W; cv.height = H; }
-  ctx.save(); if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  ctx.save(); if (facing === 'user') { ctx.translate(W, 0); ctx.scale(-1, 1); }
   ctx.drawImage(vid, 0, 0, W, H);
   const l = res?.landmarks?.[0];
   if (l) {
-    ctx.strokeStyle = '#e8402e'; ctx.lineWidth = Math.max(4, W / 120); ctx.lineCap = 'round';
-    for (const p of [[11, 13, 15], [12, 14, 16], [11, 12], [11, 23], [12, 24], [23, 27], [24, 28]]) {
+    ctx.strokeStyle = S.st === 'wait' ? '#ffffffaa' : '#1f9d4c'; ctx.lineWidth = Math.max(4, W / 110); ctx.lineCap = 'round';
+    for (const p of [[11, 13, 15], [12, 14, 16], [11, 12], [11, 23, 25, 27], [12, 24, 26, 28]]) {
       ctx.beginPath(); p.forEach((i, k) => ctx[k ? 'lineTo' : 'moveTo'](l[i].x * W, l[i].y * H)); ctx.stroke();
     }
   }
   ctx.restore();
 }
-function detect(t) {
-  ts = Math.max(ts + 1, t);
-  const res = lm.detectForVideo(vid, ts), l = res.landmarks?.[0];
-  return { res, a: l ? measure(l, vid.videoWidth, vid.videoHeight) : null };
-}
-
-// Kamera-Vorschau
-async function camera() {
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 } }, audio: false });
-  } catch { say('Kamera nicht erlaubt. In den Safari-Einstellungen Kamera zulassen oder ein Video hochladen.'); return false; }
-  vid.srcObject = stream; await vid.play();
-  $('flip').hidden = false;
-  return true;
-}
-let looping = false;
 function loop() {
-  if (!stream) { looping = false; return; }
-  looping = true;
-  const { res, a } = detect(performance.now());
-  if (running) step(a);
-  draw(res, facing === 'user');
-  if (running) say(a == null ? 'Ich sehe dich nicht ganz. Handy seitlich hinlegen, ganzer Körper ins Bild.' : 'Läuft. Bei jedem ganzen Liegestütz piept es.');
+  if (!on || !stream) return;
+  const now = performance.now(); ts = Math.max(ts + 1, now);
+  try {
+    const res = lm.detectForVideo(vid, ts), l = res.landmarks?.[0];
+    step(l ? pose(l, vid.videoWidth, vid.videoHeight) : { ok: false, why: 'Ganzen Körper seitlich ins Bild' }, now);
+    draw(res);
+  } catch {}
   requestAnimationFrame(loop);
 }
-
-$('go').onclick = async () => {
-  if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
-  audio?.resume?.();
-  if (running) {
-    running = false; $('go').textContent = 'Nochmal'; $('go').classList.remove('stop');
-    say(`Fertig: ${count} Liegestütze.`); return;
-  }
-  if (!stream && !(await camera())) return;
-  count = 0; st = 'up'; ema = null; show();
-  running = true; $('go').textContent = 'Fertig'; $('go').classList.add('stop');
-  if (!looping) requestAnimationFrame(loop);
+async function camera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 } }, audio: false });
+  vid.srcObject = stream; await vid.play();
+}
+function closeCam() {
+  on = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+  $('cam').hidden = true; document.body.style.overflow = ''; render();
+}
+$('start').onclick = async () => {
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
+  reset(); $('cnt').firstChild.nodeValue = 0; $('camTop').className = 'lost'; $('camTop').textContent = 'Handy hochkant seitlich hinstellen, ca. 2 m Abstand';
+  $('cam').hidden = false; document.body.style.overflow = 'hidden';
+  try { await camera(); } catch { $('camTop').textContent = 'Kamera nicht erlaubt. In Safari: aA → Website-Einstellungen → Kamera erlauben.'; return; }
+  on = true; requestAnimationFrame(loop);
 };
-$('flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; if (await camera() && !looping) requestAnimationFrame(loop); };
-
-// Video-Datei auswerten (Ersatz, falls Live nicht geht)
-const once = (el, ev) => new Promise((ok, no) => { el.addEventListener(ev, ok, { once: true }); el.addEventListener('error', no, { once: true }); });
-$('file').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f || !lm) return;
-  running = false; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  vid.srcObject = null; vid.src = URL.createObjectURL(f);
-  try { await once(vid, 'loadeddata'); } catch { say('Video lässt sich nicht öffnen.'); return; }
-  vid.pause();
-  count = 0; st = 'up'; ema = null; show(); $('go').disabled = true;
-  const fps = 10, n = Math.floor(vid.duration * fps);
-  for (let i = 0; i <= n; i++) {
-    vid.currentTime = i / fps; await once(vid, 'seeked');
-    ts += 100; const res = lm.detectForVideo(vid, ts), l = res.landmarks?.[0];
-    step(l ? measure(l, vid.videoWidth, vid.videoHeight) : null); draw(res, false);
-    say(`Video wird gezählt … ${Math.round(i / n * 100)} %`);
+$('done').onclick = () => {
+  if (S.n > 0) {
+    const k = iso(today0()), now = new Date();
+    (data.days[k] ||= { sets: [] }).sets.push({ n: S.n, time: now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) });
+    save();
   }
-  say(`Fertig: ${count} Liegestütze im Video.`); $('go').disabled = false; $('go').textContent = 'Start'; $('go').classList.remove('stop');
+  closeCam();
 };
+$('cancel').onclick = closeCam;
+$('flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await camera(); } catch {} };
 
-// Erkennung laden
 try {
   const mp = await import('./mp/vision_bundle.mjs');
   const base = new URL('mp/', document.baseURI).href;
   const files = { wasmLoaderPath: base + 'vision_wasm_internal.js', wasmBinaryPath: base + 'vision_wasm_internal.wasm' };
   const opts = d => ({ baseOptions: { modelAssetPath: base + 'pose_landmarker_lite.task', delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
   try { lm = await mp.PoseLandmarker.createFromOptions(files, opts('GPU')); } catch { lm = await mp.PoseLandmarker.createFromOptions(files, opts('CPU')); }
-  $('go').disabled = false;
-  say('Handy seitlich auf den Boden legen, dann Start drücken.');
-} catch (e) { say('Fehler beim Laden: ' + e.message); }
+  $('start').disabled = false; $('load').hidden = true;
+} catch (e) { $('load').textContent = 'Fehler beim Laden: ' + e.message; }
 </script>
 </body>
 </html>
