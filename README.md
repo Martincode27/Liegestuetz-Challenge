@@ -17,5 +17,5 @@ komplett im Browser. Videos werden nicht hochgeladen.
 
 ## Stand
 
-Prototyp: Video hochladen, aufnehmen oder live zählen. Später kommen Kalender, gemeinsamer Stand
+Einfache Version: Video aufnehmen und selbst eintragen, wie viele es waren. Automatisches Zählen kommt später (Code dafür liegt in mp/ und in der Git-Historie). Später kommen Kalender, gemeinsamer Stand
 (Supabase), Joker-Zähler und die Duell-Anzeige dazu.
