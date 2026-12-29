@@ -74,7 +74,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 #prev2{width:100%;max-height:45vh;border-radius:14px;background:#000;display:block;margin:6px 0 16px}
 .num{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 18px}
 .num button{width:64px;height:64px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:30px;font-weight:800}
-#n{width:130px;text-align:center;font:900 56px Archivo,sans-serif;border:0;border-bottom:3px solid var(--acc);background:none;color:var(--ink);padding:0}
+#n{width:130px;text-align:center;font:900 44px Archivo,sans-serif;border:0;border-bottom:3px solid var(--acc);background:none;color:var(--ink);padding:0}
 #n:focus{outline:none}
 .row{display:flex;gap:10px}
 .row button{flex:1;min-height:60px;border-radius:32px;font-weight:900;font-size:19px}
@@ -85,6 +85,9 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 #player video{width:100%;max-height:80vh;border-radius:12px;background:#000}
 #player button{margin:14px auto 0;min-height:52px;padding:0 28px;border-radius:28px;border:0;background:#fff;color:#111;font-weight:800;font-size:17px}
 .sets .play{color:var(--acc);font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:none;color:var(--ink);font-weight:800}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hint{color:var(--mut);font-size:14px;margin-bottom:12px}
 </style>
 </head>
@@ -125,11 +128,13 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 
 <div id="sheet" hidden><div class="wrap">
 <h2>Satz eintragen</h2>
-<p class="hint">Video aufnehmen, dann selbst eintragen, wie viele es waren.</p>
+<p class="hint">Die Anzahl ist schon aufs Tagesziel gestellt. Teilst du auf, wähl einfach, wie viele in diesem Video waren.</p>
 <label class="pick">Video aufnehmen<input type="file" id="recV" accept="video/*" capture="user"></label>
 <label class="pick sec">Video aus Galerie wählen<input type="file" id="pickV" accept="video/*"></label>
 <video id="prev2" controls playsinline hidden></video>
-<h2 style="text-align:center;margin-top:10px">Wie viele Liegestütze?</h2>
+<p id="plan" style="text-align:center;font-weight:800;font-size:18px;margin-top:8px"></p>
+<h2 style="text-align:center;margin-top:6px">Wie viele in diesem Video?</h2>
+<div class="chips" id="chips"></div>
 <div class="num"><button id="minus" aria-label="Eins weniger">−</button><input id="n" type="number" inputmode="numeric" min="1" value="10" aria-label="Anzahl"><button id="plus" aria-label="Eins mehr">+</button></div>
 <div class="row"><button id="close">Abbrechen</button><button id="save" disabled>Speichern</button></div>
 <p class="hint" id="noVid" style="text-align:center;margin-top:10px">Ohne Video kein Speichern – das Video ist der Beweis.</p>
@@ -243,13 +248,20 @@ $('pickV').onchange = e => pickFile(e.target.files[0]);
 $('start').onclick = () => {
   file = null; $('prev2').hidden = true; $('prev2').removeAttribute('src'); $('save').disabled = true; $('noVid').hidden = false;
   const left = target(today0()) - doneOn(today0());
-  $('n').value = Math.max(1, Math.min(left > 0 ? left : 10, 999));
+  const goal = target(today0()), done = doneOn(today0());
+  $('plan').textContent = left > 0 ? (done ? `Heute ${goal} · ${done} geschafft · noch ${left}` : `Heute sind ${goal} dran`) : `Ziel von ${goal} geschafft – Extra-Satz`;
+  const opts = left > 0 ? [[left, left === goal ? 'Alle' : 'Rest'], [Math.ceil(left / 2), 'Hälfte'], [Math.ceil(left / 3), 'Drittel'], [Math.ceil(left / 4), 'Viertel']] : [[10, '10'], [20, '20']];
+  const seen = new Set();
+  $('chips').innerHTML = opts.filter(([v]) => v > 0 && !seen.has(v) && seen.add(v)).map(([v, l], i) => `<button data-v="${v}" class="${i ? '' : 'on'}">${l}${l == v ? '' : ` · ${v}`}</button>`).join('');
+  $('n').value = opts[0][0];
   $('sheet').hidden = false; document.body.style.overflow = 'hidden';
 };
 const closeSheet = () => { $('sheet').hidden = true; document.body.style.overflow = ''; $('prev2').pause(); render(); };
 $('close').onclick = closeSheet;
-$('minus').onclick = () => $('n').value = Math.max(1, (+$('n').value || 1) - 1);
-$('plus').onclick = () => $('n').value = (+$('n').value || 0) + 1;
+$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('n').value = b.dataset.v; [...$('chips').children].forEach(c => c.classList.toggle('on', c === b)); };
+$('n').oninput = () => [...$('chips').children].forEach(c => c.classList.toggle('on', c.dataset.v === $('n').value));
+$('minus').onclick = () => { $('n').value = Math.max(1, (+$('n').value || 1) - 1); $('n').oninput(); };
+$('plus').onclick = () => { $('n').value = (+$('n').value || 0) + 1; $('n').oninput(); };
 $('save').onclick = async () => {
   const n = Math.round(+$('n').value); if (!(n > 0) || !file) return;
   $('save').disabled = true; $('save').textContent = 'Speichert …';
