@@ -94,6 +94,10 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 .err{color:var(--acc);font-weight:700;font-size:15px;min-height:1.4em;margin:8px 0}
 #player{position:fixed;inset:0;background:#000e;z-index:20;display:flex;flex-direction:column;justify-content:center;padding:16px}
 #player video{width:100%;max-height:80vh;border-radius:12px;background:#000}
+#player .speeds{display:flex;gap:8px;justify-content:center;margin-top:14px}
+#player .speeds button{margin:0;min-width:64px;padding:0 12px;background:#ffffff22;color:#fff}
+#player .speeds button.on{background:#fff;color:#111}
+#player .pnote{color:#ddd;text-align:center;font-size:14px;margin-top:8px}
 #player button{margin:14px auto 0;min-height:52px;padding:0 28px;border-radius:28px;border:0;background:#fff;color:#111;font-weight:800;font-size:17px}
 
 /* Login */
@@ -172,16 +176,18 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 <p class="hint">Die Anzahl steht schon auf dem, was heute noch fehlt. Machst du weniger, trag einfach ein, wie viele es in diesem Video waren.</p>
 <label class="pick">Video aufnehmen<input type="file" id="recV" accept="video/*" capture="user"></label>
 <label class="pick sec">Video aus Galerie wählen<input type="file" id="pickV" accept="video/*"></label>
+<p class="hint" id="wait" hidden style="text-align:center;font-weight:700">Video wird verkleinert. Safari offen und den Bildschirm an lassen – das dauert etwa halb so lang wie das Video.</p>
 <video id="prev2" controls playsinline hidden></video>
+<p class="hint" id="size" style="text-align:center"></p>
 <p id="plan" style="text-align:center;font-weight:800;font-size:18px;margin-top:8px"></p>
 <h2 style="text-align:center;margin-top:6px">Wie viele in diesem Video?</h2>
 <div class="num"><button id="minus" aria-label="Eins weniger">−</button><input id="n" type="number" inputmode="numeric" min="1" value="10" aria-label="Anzahl"><button id="plus" aria-label="Eins mehr">+</button></div>
 <div class="err" id="sErr" style="text-align:center"></div>
 <div class="row"><button class="ghost" id="close">Abbrechen</button><button class="main" id="save" disabled>Speichern</button></div>
-<p class="hint" id="noVid" style="text-align:center;margin-top:10px">Ohne Video kein Speichern – das Video ist der Beweis. Max. 50 MB pro Video, also eher kurze Sätze.</p>
+<p class="hint" id="noVid" style="text-align:center;margin-top:10px">Ohne Video kein Speichern – das Video ist der Beweis. Lange Videos werden automatisch verkleinert und als Zeitraffer gespeichert.</p>
 </div></div>
 
-<div id="player" hidden><video id="pv" controls playsinline></video><button id="pclose">Schließen</button></div>
+<div id="player" hidden><video id="pv" controls playsinline></video><div class="speeds" id="speeds"><button data-r="0.25">¼×</button><button data-r="0.5">½×</button><button data-r="1" class="on">1×</button><button data-r="2">2×</button></div><p class="pnote">Zeitraffer? Mit ½× oder ¼× lässt sich gut mitzählen.</p><button id="pclose">Schließen</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -312,17 +318,71 @@ document.addEventListener('click', async e => {
   const p = e.target.dataset?.play; if (!p) return;
   const r = await SB.storage.from('videos').createSignedUrl(p, 3600);
   if (r.error) return;
-  $('pv').src = r.data.signedUrl; $('player').hidden = false; $('pv').play().catch(() => {});
+  $('pv').src = r.data.signedUrl; $('player').hidden = false; setRate(1); $('pv').play().catch(() => {});
 });
+const setRate = r => { $('pv').playbackRate = r; $('pv').defaultPlaybackRate = r; [...$('speeds').children].forEach(b => b.classList.toggle('on', +b.dataset.r === r)); };
+$('speeds').onclick = e => { const r = e.target.dataset.r; if (r) setRate(+r); };
 $('pclose').onclick = () => { $('pv').pause(); $('pv').removeAttribute('src'); $('player').hidden = true; };
 
-let file = null, url = null;
-function pickFile(f) {
+let file = null, url = null, job = 0;
+// Video im Handy verkleinern: max. 640 px, ~0,9 Mbit/s. Lange Videos werden als Zeitraffer
+// (2×, 4× …) aufgenommen, damit sie unter 50 MB bleiben. Datum, Uhrzeit und Tempo werden eingeblendet.
+const BITRATE = 900000, LIMIT = 44 * 8 * 1e6 / BITRATE; // Sekunden Ausgabe, die in ~44 MB passen
+function recType() {
+  if (!window.MediaRecorder) return null;
+  return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || null;
+}
+async function shrink(f, my) {
+  const type = recType(); if (!type) throw new Error('kein Rekorder');
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.src = URL.createObjectURL(f);
+  await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error('Video lässt sich nicht öffnen')); });
+  let dur = v.duration;
+  if (!isFinite(dur)) { // manche Dateien kennen ihre Länge erst nach einem Sprung ans Ende
+    v.currentTime = 1e9; await new Promise(ok => v.onseeked = ok); dur = v.duration;
+    v.currentTime = 0; await new Promise(ok => v.onseeked = ok);
+  }
+  if (!isFinite(dur) || !dur) throw new Error('Videolänge unbekannt');
+  let speed = dur > 120 ? 2 : 1; while (dur / speed > LIMIT && speed < 8) speed *= 2;
+  const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+  const W = Math.round(v.videoWidth * k / 2) * 2, H = Math.round(v.videoHeight * k / 2) * 2;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), stamp = new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + (speed > 1 ? ` · ${speed}× Zeitraffer` : '');
+  const rec = new MediaRecorder(cv.captureStream(30), { mimeType: type, videoBitsPerSecond: BITRATE }), parts = [];
+  rec.ondataavailable = e => e.data.size && parts.push(e.data);
+  const done = new Promise(ok => rec.onstop = ok);
+  const draw = () => {
+    ctx.drawImage(v, 0, 0, W, H);
+    ctx.font = `700 ${Math.round(H / 26)}px Archivo, sans-serif`; ctx.fillStyle = '#0009';
+    const tw = ctx.measureText(stamp).width; ctx.fillRect(8, 8, tw + 16, H / 18);
+    ctx.fillStyle = '#fff'; ctx.fillText(stamp, 16, 8 + H / 24);
+    const p = Math.min(1, v.currentTime / dur);
+    $('save').textContent = `Wird verkleinert … ${Math.round(p * 100)} %`;
+    if (job !== my) { v.pause(); rec.state !== 'inactive' && rec.stop(); return; }
+    if (!v.ended) v.requestVideoFrameCallback ? v.requestVideoFrameCallback(draw) : requestAnimationFrame(draw);
+  };
+  draw(); rec.start(1000);
+  v.playbackRate = speed; await v.play(); v.playbackRate = speed;
+  v.requestVideoFrameCallback ? v.requestVideoFrameCallback(draw) : requestAnimationFrame(draw);
+  await new Promise(ok => v.onended = ok);
+  draw(); rec.stop(); await done; URL.revokeObjectURL(v.src);
+  if (job !== my) throw new Error('abgebrochen');
+  return new Blob(parts, { type: type.split(';')[0] });
+}
+async function pickFile(f) {
   if (!f) return;
-  $('sErr').textContent = '';
-  if (f.size > MAX_MB * 1048576) { $('sErr').textContent = `Video ist ${Math.round(f.size / 1048576)} MB groß, erlaubt sind ${MAX_MB} MB. Teil den Satz in kürzere Videos auf.`; return; }
-  file = f; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f);
-  $('prev2').src = url; $('prev2').hidden = false; $('save').disabled = false; $('noVid').hidden = true;
+  const my = ++job;
+  $('sErr').textContent = ''; $('noVid').hidden = true; $('save').disabled = true; $('prev2').hidden = true;
+  $('wait').hidden = false;
+  let out = null;
+  try { out = await shrink(f, my); } catch (e) { if (job !== my) return; }
+  if (job !== my) return;
+  $('wait').hidden = true; $('save').textContent = 'Speichern';
+  if (!out || !out.size) out = f; // Verkleinern ging nicht: Original nehmen
+  if (out.size > MAX_MB * 1048576) { $('sErr').textContent = `Video ist auch verkleinert noch ${Math.round(out.size / 1048576)} MB groß (erlaubt ${MAX_MB} MB). Teil den Satz in kürzere Videos auf.`; return; }
+  file = out; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(out);
+  $('prev2').src = url; $('prev2').hidden = false; $('save').disabled = false;
+  $('size').textContent = `Video: ${(out.size / 1048576).toFixed(1)} MB` + (out === f ? '' : ` (vorher ${(f.size / 1048576).toFixed(0)} MB)`);
 }
 $('recV').onchange = e => { pickFile(e.target.files[0]); e.target.value = ''; };
 $('pickV').onchange = e => { pickFile(e.target.files[0]); e.target.value = ''; };
@@ -333,17 +393,17 @@ $('start').onclick = () => {
   $('n').value = left > 0 ? left : 10;
   $('sheet').hidden = false; document.body.style.overflow = 'hidden';
 };
-const closeSheet = () => { $('sheet').hidden = true; document.body.style.overflow = ''; $('prev2').pause(); render(); };
+const closeSheet = () => { job++; $('wait').hidden = true; $('size').textContent = ''; $('save').textContent = 'Speichern'; $('sheet').hidden = true; document.body.style.overflow = ''; $('prev2').pause(); render(); };
 $('close').onclick = closeSheet;
 $('minus').onclick = () => { $('n').value = Math.max(1, (+$('n').value || 1) - 1); };
 $('plus').onclick = () => { $('n').value = (+$('n').value || 0) + 1; };
 $('save').onclick = async () => {
   const n = Math.round(+$('n').value); if (!(n > 0) || !file) return;
   $('save').disabled = true; $('save').textContent = 'Lädt hoch …'; $('sErr').textContent = '';
-  const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+  const ext = /webm/.test(file.type) ? 'webm' : /quicktime/.test(file.type) ? 'mov' : 'mp4';
   const path = `${me.id}/${iso(today0())}-${Date.now()}.${ext}`;
   try {
-    const up = await SB.storage.from('videos').upload(path, file, { contentType: file.type || 'video/mp4' });
+    const up = await SB.storage.from('videos').upload(path, file, { contentType: (file.type || 'video/mp4').split(';')[0] });
     if (up.error) throw up.error;
     const ins = await SB.from('sets').insert({ n, video_path: path });
     if (ins.error) { await SB.storage.from('videos').remove([path]); throw ins.error; }
