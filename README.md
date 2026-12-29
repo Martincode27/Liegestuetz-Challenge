@@ -17,5 +17,4 @@ komplett im Browser. Videos werden nicht hochgeladen.
 
 ## Stand
 
-Einfache Version: Video aufnehmen und selbst eintragen, wie viele es waren. Automatisches Zählen kommt später (Code dafür liegt in mp/ und in der Git-Historie). Später kommen Kalender, gemeinsamer Stand
-(Supabase), Joker-Zähler und die Duell-Anzeige dazu.
+Video aufnehmen, Anzahl ist aufs Tagesziel voreingestellt. Daten und Videos liegen in Supabase (Projekt liegestuetz-challenge, Schema in supabase.sql), Videos werden nach 7 Tagen gelöscht. Automatisches Zählen kommt später (Code dafür in mp/ und in der Git-Historie).

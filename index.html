@@ -8,26 +8,25 @@
 <title>Liegestütz-Challenge</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--acc:#e8402e;--ink:#141414;--bg:#fff;--mut:#6a6a6a;--card:#f3f3f3;--line:#e2e2e2;--ok:#141414}
-@media(prefers-color-scheme:dark){:root{--ink:#f2f2f2;--bg:#121212;--mut:#a5a5a5;--card:#1e1e1e;--line:#2e2e2e;--ok:#f2f2f2}}
+:root{--acc:#e8402e;--ink:#141414;--bg:#fff;--mut:#6a6a6a;--card:#f3f3f3;--line:#e2e2e2}
+@media(prefers-color-scheme:dark){:root{--ink:#f2f2f2;--bg:#121212;--mut:#a5a5a5;--card:#1e1e1e;--line:#2e2e2e}}
 *{box-sizing:border-box;margin:0;min-width:0}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.45 Archivo,system-ui,sans-serif}
 button{font:inherit;cursor:pointer}
-button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 .wrap{max-width:560px;margin:0 auto;padding:0 16px}
 
 /* Heute */
 #hero{background:var(--acc);color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 0 22px}
-#hero .lbl{font-weight:600;opacity:.9}
+#hero .lbl{font-weight:600;opacity:.9;display:flex;justify-content:space-between;gap:8px}
+#hero .lbl button{background:none;border:0;color:#fff;opacity:.85;font-size:14px;text-decoration:underline;padding:0}
 #today{font:900 clamp(64px,22vw,112px)/1 Archivo,sans-serif;margin:6px 0 2px}
 #today span{font-size:.38em;font-weight:800;opacity:.85}
 #rest{font-weight:600;font-size:18px}
 .track{height:10px;background:#ffffff40;border-radius:6px;margin:14px 0 18px;overflow:hidden}
 .track i{display:block;height:100%;background:#fff;width:0;transition:width .4s}
 #start{width:100%;min-height:64px;border:0;border-radius:36px;background:#fff;color:var(--acc);font-weight:900;font-size:22px}
-#start:disabled{opacity:.6}
-#load{font-size:14px;opacity:.9;margin-top:8px;text-align:center}
 
 section{padding:22px 0 4px}
 h2{font-size:20px;font-weight:800;margin-bottom:10px}
@@ -37,12 +36,21 @@ h2{font-size:20px;font-weight:800;margin-bottom:10px}
 .sets span{flex:1;color:var(--mut)}
 .sets button{border:0;background:none;color:var(--mut);min-height:44px;padding:0 6px;font-size:14px}
 .sets .ask{color:var(--acc);font-weight:800}
+.sets .play{color:var(--acc);font-weight:800}
+.sets em{font-style:normal;font-size:13px;color:var(--mut)}
 .empty{color:var(--mut)}
 
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.stat{background:var(--card);border-radius:12px;padding:12px 10px}
-.stat b{display:block;font-size:24px;font-weight:900;line-height:1.1}
-.stat span{font-size:13px;color:var(--mut)}
+/* Duell */
+.duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pl{background:var(--card);border-radius:14px;padding:14px}
+.pl.me{outline:2px solid var(--acc);outline-offset:-2px}
+.pl h3{font-size:17px;font-weight:800;margin-bottom:4px;overflow-wrap:anywhere}
+.pl .big{font:900 34px/1.1 Archivo,sans-serif}
+.pl .big small{font-size:16px;font-weight:700;color:var(--mut)}
+.pl p{font-size:14px;color:var(--mut)}
+.pl.out{background:var(--ink);color:var(--bg)}
+.pl.out p{color:var(--bg);opacity:.8}
+.pl .ok{color:var(--acc);font-weight:800}
 #banner{background:var(--ink);color:var(--bg);border-radius:12px;padding:14px;font-weight:800;margin-top:10px}
 
 /* Kalender */
@@ -63,12 +71,13 @@ h2{font-size:20px;font-weight:800;margin-bottom:10px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 #dayInfo{margin-top:12px;background:var(--card);border-radius:12px;padding:12px 14px}
+#dayInfo h4{margin-top:10px;font-size:15px}
 footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-bottom) + 24px)}
 
-/* Satz eintragen */
-#sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 20px)}
-#sheet h2{font-size:24px}
-.pick{display:flex;align-items:center;justify-content:center;width:100%;min-height:64px;border-radius:36px;background:var(--acc);color:#fff;font-weight:900;font-size:20px;margin-bottom:10px;cursor:pointer}
+/* Vollbild-Ebenen */
+.layer{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 20px)}
+.layer h2{font-size:24px}
+.pick{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:64px;border-radius:36px;background:var(--acc);color:#fff;font-weight:900;font-size:20px;margin-bottom:10px;cursor:pointer}
 .pick.sec{background:none;color:var(--ink);border:2px solid var(--line);font-size:17px;font-weight:800}
 .pick input{position:absolute;width:1px;height:1px;opacity:0}
 #prev2{width:100%;max-height:45vh;border-radius:14px;background:#000;display:block;margin:6px 0 16px}
@@ -78,22 +87,55 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 #n:focus{outline:none}
 .row{display:flex;gap:10px}
 .row button{flex:1;min-height:60px;border-radius:32px;font-weight:900;font-size:19px}
-#save{border:0;background:var(--acc);color:#fff}
-#save:disabled{opacity:.4}
-#close{border:2px solid var(--line);background:none;color:var(--ink)}
+.main{border:0;background:var(--acc);color:#fff}
+.main:disabled{opacity:.4}
+.ghost{border:2px solid var(--line);background:none;color:var(--ink)}
+.hint{color:var(--mut);font-size:14px;margin-bottom:12px}
+.err{color:var(--acc);font-weight:700;font-size:15px;min-height:1.4em;margin:8px 0}
 #player{position:fixed;inset:0;background:#000e;z-index:20;display:flex;flex-direction:column;justify-content:center;padding:16px}
 #player video{width:100%;max-height:80vh;border-radius:12px;background:#000}
 #player button{margin:14px auto 0;min-height:52px;padding:0 28px;border-radius:28px;border:0;background:#fff;color:#111;font-weight:800;font-size:17px}
-.sets .play{color:var(--acc);font-weight:800}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 8px}
-.chips button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:none;color:var(--ink);font-weight:800}
-.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.hint{color:var(--mut);font-size:14px;margin-bottom:12px}
+
+/* Login */
+#login h1{font:900 clamp(36px,10vw,52px)/1.05 Archivo,sans-serif;color:var(--acc);margin:20px 0 8px}
+#login label{display:block;font-weight:700;margin:14px 0 4px}
+#login input{width:100%;font:16px Archivo,sans-serif;min-height:52px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+#login .row{margin-top:18px}
+.tabs{display:flex;gap:8px;margin:16px 0 4px}
+.tabs button{flex:1;min-height:48px;border-radius:24px;border:2px solid var(--line);background:none;color:var(--ink);font-weight:800}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:800;z-index:30}
 </style>
 </head>
 <body>
+<div id="boot">Lädt …</div>
+
+<!-- Anmelden -->
+<div id="login" class="layer" hidden><div class="wrap">
+<h1>Liegestütz-Challenge 2027</h1>
+<p class="hint">Jeden Tag so viele Liegestütze, wie der Tag im Jahr ist. Einmal anmelden, danach bleibst du auf diesem Handy angemeldet.</p>
+<div class="tabs"><button id="tIn" class="on">Anmelden</button><button id="tUp">Neu registrieren</button></div>
+<form id="lf">
+<div id="nameBox" hidden><label for="lName">Dein Name</label><input id="lName" autocomplete="nickname" maxlength="30"></div>
+<label for="lMail">E-Mail</label><input id="lMail" type="email" autocomplete="email" required>
+<label for="lPw">Passwort</label><input id="lPw" type="password" autocomplete="current-password" minlength="6" required>
+<div class="err" id="lErr"></div>
+<div class="row"><button class="main" id="lGo" type="submit">Anmelden</button></div>
+</form>
+</div></div>
+
+<!-- Name fehlt / Challenge beitreten -->
+<div id="join" class="layer" hidden><div class="wrap">
+<h2 style="margin-top:20px">Wie heißt du?</h2>
+<p class="hint">So sieht dich dein Gegner in der App.</p>
+<input id="jName" maxlength="30" style="width:100%;font:16px Archivo;min-height:52px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)">
+<div class="err" id="jErr"></div>
+<div class="row"><button class="ghost" id="jOut">Abmelden</button><button class="main" id="jGo">Mitmachen</button></div>
+</div></div>
+
+<div id="app" hidden>
 <div id="hero"><div class="wrap">
-<div class="lbl" id="dayLbl">Heute</div>
+<div class="lbl"><span id="dayLbl">Heute</span><button id="logout">Abmelden</button></div>
 <div id="today">0<span> / 0</span></div>
 <div id="rest"></div>
 <div class="track"><i id="bar"></i></div>
@@ -107,12 +149,8 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 </section>
 
 <section>
-<h2>Stand</h2>
-<div class="stats">
-<div class="stat"><b id="sTotal">0</b><span>gesamt</span></div>
-<div class="stat"><b id="sStreak">0</b><span>Tage Serie</span></div>
-<div class="stat"><b id="sJoker">14</b><span>Joker übrig</span></div>
-</div>
+<h2>Duell</h2>
+<div class="duel" id="duel"></div>
 <div id="banner" hidden></div>
 </section>
 
@@ -120,165 +158,248 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 <div class="mhead"><button id="prev" aria-label="Vormonat">‹</button><h2 id="mName" style="margin:0"></h2><button id="next" aria-label="Nächster Monat">›</button></div>
 <div class="grid" id="cal"></div>
 <div class="legend"><span><i style="background:var(--acc)"></i>geschafft</span><span><i style="background:#e8402e66"></i>angefangen</span><span><i style="background:var(--ink)"></i>Joker</span><span><i style="outline:2px solid var(--acc);outline-offset:-2px"></i>verpasst</span></div>
+<p class="hint" style="margin-top:6px">Der Kalender zeigt deine Tage. Tippe auf einen Tag, um die Sätze von euch beiden zu sehen.</p>
 <div id="dayInfo" hidden></div>
 </section>
 
-<footer>Regeln: Tag 1 = 1 Liegestütz bis Tag 365 = 365. Ein Tag zählt bis 23:59 Uhr, vorarbeiten oder nachholen geht nicht. Ein verpasster Tag kostet automatisch einen Joker (14 im Jahr). Ohne Joker ist man raus und zahlt das Essen. Zahlen und Videos werden vorerst nur auf diesem Handy gespeichert.</footer>
+<footer>Regeln: Tag 1 = 1 Liegestütz bis Tag 365 = 365. Ein Tag zählt bis 23:59 Uhr, vorarbeiten oder nachholen geht nicht. Ein verpasster Tag kostet automatisch einen Joker (14 im Jahr). Ohne Joker ist man raus und zahlt das Essen. Videos werden nach 7 Tagen gelöscht, die Zahlen bleiben.</footer>
+</div>
 </div>
 
-<div id="sheet" hidden><div class="wrap">
+<!-- Satz eintragen -->
+<div id="sheet" class="layer" hidden><div class="wrap">
 <h2>Satz eintragen</h2>
-<p class="hint">Die Anzahl ist schon aufs Tagesziel gestellt. Teilst du auf, wähl einfach, wie viele in diesem Video waren.</p>
+<p class="hint">Die Anzahl steht schon auf dem, was heute noch fehlt. Machst du weniger, trag einfach ein, wie viele es in diesem Video waren.</p>
 <label class="pick">Video aufnehmen<input type="file" id="recV" accept="video/*" capture="user"></label>
 <label class="pick sec">Video aus Galerie wählen<input type="file" id="pickV" accept="video/*"></label>
 <video id="prev2" controls playsinline hidden></video>
 <p id="plan" style="text-align:center;font-weight:800;font-size:18px;margin-top:8px"></p>
 <h2 style="text-align:center;margin-top:6px">Wie viele in diesem Video?</h2>
-<div class="chips" id="chips"></div>
 <div class="num"><button id="minus" aria-label="Eins weniger">−</button><input id="n" type="number" inputmode="numeric" min="1" value="10" aria-label="Anzahl"><button id="plus" aria-label="Eins mehr">+</button></div>
-<div class="row"><button id="close">Abbrechen</button><button id="save" disabled>Speichern</button></div>
-<p class="hint" id="noVid" style="text-align:center;margin-top:10px">Ohne Video kein Speichern – das Video ist der Beweis.</p>
+<div class="err" id="sErr" style="text-align:center"></div>
+<div class="row"><button class="ghost" id="close">Abbrechen</button><button class="main" id="save" disabled>Speichern</button></div>
+<p class="hint" id="noVid" style="text-align:center;margin-top:10px">Ohne Video kein Speichern – das Video ist der Beweis. Max. 50 MB pro Video, also eher kurze Sätze.</p>
 </div></div>
+
 <div id="player" hidden><video id="pv" controls playsinline></video><button id="pclose">Schließen</button></div>
 
-<script type="module">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+{
 const $ = i => document.getElementById(i);
-const START = new Date(2027, 0, 1), JOKER = 14, PROBE = 20;
+const SB = supabase.createClient('https://kkjmbifyuompuqnbxxyh.supabase.co', 'sb_publishable_WSdrJKSgsY1nkrjrYlVdDw_PnpEkWEZ');
+const START = new Date(2027, 0, 1), JOKER = 14, PROBE = 20, KEEP_DAYS = 7, MAX_MB = 50;
 const MON = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-
-// ---------- Daten (vorerst auf dem Handy) ----------
-const KEY = 'liegestuetz.v1';
-let data = { days: {} };
-try { data = JSON.parse(localStorage.getItem(KEY)) || data; } catch {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const today0 = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const doy = d => Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
 const target = d => d.getFullYear() === 2027 ? doy(d) : PROBE;
-const doneOn = d => (data.days[iso(d)]?.sets || []).reduce((s, x) => s + x.n, 0);
 const fmtN = n => n.toLocaleString('de-DE');
+const hm = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
-// Jahresauswertung: verpasste Tage verbrauchen automatisch Joker
-function year() {
-  const t = today0(); let used = 0, lost = null, total = 0, jok = new Set();
+let me = null, players = [], sets = [], view = new Date(today0().getFullYear(), today0().getMonth(), 1), sel = null, delAsk = null;
+
+// ---------- Daten ----------
+const setsOf = (uid, day) => sets.filter(s => s.user_id === uid && s.day === day);
+const doneOn = (uid, d) => setsOf(uid, iso(d)).reduce((a, s) => a + s.n, 0);
+function year(uid) {
+  const t = today0(); let used = 0, lost = null, total = 0; const jok = new Set();
   for (let d = new Date(START); d < t && d.getFullYear() === 2027; d.setDate(d.getDate() + 1)) {
-    if (doneOn(d) < target(d)) { if (used < JOKER) { used++; jok.add(iso(d)); } else if (!lost) lost = new Date(d); }
+    if (doneOn(uid, d) < target(d)) { if (used < JOKER) { used++; jok.add(iso(d)); } else if (!lost) lost = new Date(d); }
   }
-  for (const k in data.days) if (k.startsWith('2027')) total += data.days[k].sets.reduce((s, x) => s + x.n, 0);
+  for (const s of sets) if (s.user_id === uid && s.day.startsWith('2027')) total += s.n;
   let streak = 0; const d = new Date(t);
-  if (doneOn(d) < target(d)) d.setDate(d.getDate() - 1);
-  while (doneOn(d) >= target(d) && (d >= START || d.getFullYear() === 2026) && doneOn(d) > 0) { streak++; d.setDate(d.getDate() - 1); }
+  if (doneOn(uid, d) < target(d)) d.setDate(d.getDate() - 1);
+  while (doneOn(uid, d) > 0 && doneOn(uid, d) >= target(d)) { streak++; d.setDate(d.getDate() - 1); }
   return { used, lost, total, jok, streak };
 }
+async function load() {
+  const [p, s] = await Promise.all([SB.from('players').select('id,name'), SB.from('sets').select('id,user_id,day,n,video_path,created_at').order('created_at')]);
+  if (p.error || s.error) throw p.error || s.error;
+  players = p.data; sets = s.data;
+}
+// Eigene Videos nach 7 Tagen löschen (die Zahlen bleiben)
+async function cleanup() {
+  const old = Date.now() - KEEP_DAYS * 864e5;
+  const paths = sets.filter(s => s.user_id === me.id && s.video_path && new Date(s.created_at) < old).map(s => s.video_path);
+  if (!paths.length) return;
+  await SB.storage.from('videos').remove(paths);
+  await SB.rpc('forget_videos', { p_paths: paths });
+  sets.forEach(s => { if (paths.includes(s.video_path)) s.video_path = null; });
+}
 
-// ---------- Startseite ----------
-let view = new Date(today0().getFullYear(), today0().getMonth(), 1), sel = null, delAsk = null;
+// ---------- Anzeige ----------
+const name = uid => players.find(p => p.id === uid)?.name || '?';
+function setRow(s, own) {
+  const vid = s.video_path ? `<button class="play" data-play="${esc(s.video_path)}">▶ Video</button>` : '<em>Video gelöscht</em>';
+  const del = own && s.day === iso(today0()) ? (delAsk === s.id ? `<button class="ask" data-del="${s.id}">Wirklich löschen?</button>` : `<button data-ask="${s.id}">Löschen</button>`) : '';
+  return `<li><b>${s.n}</b><span>${hm(s.created_at)} Uhr</span>${vid}${del}</li>`;
+}
 function render() {
-  const t = today0(), goal = target(t), done = doneOn(t), y = year();
-  $('dayLbl').textContent = t < START ? 'Probelauf · Challenge startet am 1. Januar' : `Tag ${doy(t)} von 365`;
+  const t = today0(), k = iso(t), goal = target(t), done = doneOn(me.id, t), y = year(me.id);
+  $('dayLbl').textContent = t < START ? 'Probelauf · Start am 1. Januar' : `Tag ${doy(t)} von 365`;
   $('today').innerHTML = `${done}<span> / ${goal}</span>`;
   $('rest').textContent = done >= goal ? 'Geschafft für heute ✓' : `Noch ${goal - done} Liegestütze bis 23:59 Uhr`;
   $('bar').style.width = Math.min(100, done / goal * 100) + '%';
+  const mine = setsOf(me.id, k);
+  $('sets').innerHTML = mine.length ? mine.map(s => setRow(s, true)).join('') : '<li class="empty">Noch kein Satz heute.</li>';
 
-  const sets = data.days[iso(t)]?.sets || [];
-  $('sets').innerHTML = sets.length ? sets.map((s, i) => `<li><b>${s.n}</b><span>${s.time} Uhr</span>${s.vid ? `<button class="play" data-play="${s.vid}">▶ Video</button>` : ''}${delAsk === i ? `<button class="ask" data-del="${i}">Wirklich löschen?</button>` : `<button data-ask="${i}">Löschen</button>`}</li>`).join('') : '<li class="empty">Noch kein Satz heute.</li>';
+  // Duell
+  const lostBy = [];
+  $('duel').innerHTML = players.slice().sort((a, b) => (b.id === me.id) - (a.id === me.id)).map(p => {
+    const yy = year(p.id), d = doneOn(p.id, t);
+    if (yy.lost) lostBy.push([p, yy.lost]);
+    return `<div class="pl${p.id === me.id ? ' me' : ''}${yy.lost ? ' out' : ''}"><h3>${esc(p.name)}${p.id === me.id ? ' (du)' : ''}</h3>
+      <div class="big">${d}<small> / ${goal} heute</small></div>
+      <p>${d >= goal ? '<span class="ok">✓ geschafft</span>' : `noch ${goal - d}`}</p>
+      <p>Gesamt ${fmtN(yy.total)} · Serie ${yy.streak} · Joker ${JOKER - yy.used}</p>
+      ${yy.lost ? '<p><b>Raus – zahlt das Essen</b></p>' : ''}</div>`;
+  }).join('') + (players.length < 2 ? '<div class="pl"><h3>Dein Gegner</h3><p>Hat sich noch nicht registriert. Schick ihm den Link zu dieser Seite.</p></div>' : '');
+  lostBy.sort((a, b) => a[1] - b[1]);
+  $('banner').hidden = !lostBy.length;
+  if (lostBy.length) $('banner').textContent = `${lostBy[0][0].name} hat am ${lostBy[0][1].toLocaleDateString('de-DE')} verpasst und keine Joker mehr: ${lostBy[0][0].id === me.id ? 'du zahlst' : 'er zahlt'} das Essen. 🍽`;
 
-  $('sTotal').textContent = fmtN(y.total);
-  $('sStreak').textContent = y.streak;
-  $('sJoker').textContent = JOKER - y.used;
-  $('banner').hidden = !y.lost;
-  if (y.lost) $('banner').textContent = `Am ${y.lost.toLocaleDateString('de-DE')} verpasst, keine Joker mehr: du zahlst das Essen.`;
-
-  // Kalender
+  // Kalender (eigene Tage)
   const m = view.getMonth(), yr = view.getFullYear();
   $('mName').textContent = `${MON[m]} ${yr}`;
   $('prev').disabled = yr * 12 + m <= 2026 * 12 + 11;
   $('next').disabled = yr * 12 + m >= 2027 * 12 + 11;
   let h = ['Mo','Di','Mi','Do','Fr','Sa','So'].map(w => `<div class="wd">${w}</div>`).join('');
-  const first = new Date(yr, m, 1), pad = (first.getDay() + 6) % 7;
-  h += '<div></div>'.repeat(pad);
+  const first = new Date(yr, m, 1);
+  h += '<div></div>'.repeat((first.getDay() + 6) % 7);
   for (let d = new Date(first); d.getMonth() === m; d.setDate(d.getDate() + 1)) {
-    const k = iso(d), n = doneOn(d), g = target(d);
+    const dk = iso(d), n = doneOn(me.id, d), g = target(d);
     let c = 'day';
     if (d > t) c += ' fut';
     else if (n >= g) c += ' done';
-    else if (y.jok.has(k)) c += ' jok';
+    else if (y.jok.has(dk)) c += ' jok';
     else if (d < t && d >= START) c += ' miss';
     else if (n > 0) c += ' part';
     if (+d === +t) c += ' now';
-    if (sel === k) c += ' sel';
-    const sub = y.jok.has(k) ? 'Joker' : d.getFullYear() === 2027 ? `${n}/${g}` : n ? n : '';
-    h += `<button class="${c}" data-k="${k}" style="--p:${Math.min(100, n / g * 100)}%">${d.getDate()}<small>${sub}</small></button>`;
+    if (sel === dk) c += ' sel';
+    const sub = y.jok.has(dk) ? 'Joker' : d.getFullYear() === 2027 ? `${n}/${g}` : n || '';
+    h += `<button class="${c}" data-k="${dk}" style="--p:${Math.min(100, n / g * 100)}%">${d.getDate()}<small>${sub}</small></button>`;
   }
   $('cal').innerHTML = h;
   if (sel) {
-    const d = new Date(sel + 'T12:00'), s = data.days[sel]?.sets || [];
+    const d = new Date(sel + 'T12:00');
     $('dayInfo').hidden = false;
-    $('dayInfo').innerHTML = `<b>${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}:</b> ` +
-      (y.jok.has(sel) ? 'Joker eingesetzt. ' : '') + (s.length ? `${doneOn(d)} von ${target(d)} in ${s.length} ${s.length === 1 ? 'Satz' : 'Sätzen'}.` : 'Keine Sätze.') +
-      (s.length ? '<ul class="sets">' + s.map(x => `<li><b>${x.n}</b><span>${x.time} Uhr</span>${x.vid ? `<button class="play" data-play="${x.vid}">▶ Video</button>` : ''}</li>`).join('') + '</ul>' : '');
+    $('dayInfo').innerHTML = `<b>${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · Ziel ${target(d)}</b>` +
+      players.map(p => {
+        const ss = setsOf(p.id, sel), sum = ss.reduce((a, s) => a + s.n, 0), j = year(p.id).jok.has(sel);
+        return `<h4>${esc(p.name)}: ${sum}${j ? ' · Joker' : ''}</h4>` + (ss.length ? '<ul class="sets">' + ss.map(s => setRow(s, false)).join('') + '</ul>' : '<p class="empty">Keine Sätze.</p>');
+      }).join('');
   } else $('dayInfo').hidden = true;
 }
-$('sets').onclick = e => {
+async function refresh() { try { await load(); render(); } catch {} }
+
+// ---------- Bedienung ----------
+$('sets').onclick = async e => {
   const a = e.target.dataset.ask, d = e.target.dataset.del;
   if (a != null) { delAsk = +a; render(); }
-  if (d != null) { const [x] = data.days[iso(today0())].sets.splice(+d, 1); if (x?.vid) vdel(x.vid); delAsk = null; save(); render(); }
+  if (d != null) {
+    const s = sets.find(x => x.id === +d); delAsk = null;
+    const r = await SB.from('sets').delete().eq('id', s.id);
+    if (!r.error && s.video_path) await SB.storage.from('videos').remove([s.video_path]);
+    await refresh();
+  }
 };
 $('cal').onclick = e => { const k = e.target.closest('.day')?.dataset.k; if (k) { sel = sel === k ? null : k; render(); } };
 $('prev').onclick = () => { view.setMonth(view.getMonth() - 1); render(); };
 $('next').onclick = () => { view.setMonth(view.getMonth() + 1); render(); };
-render();
-setInterval(() => { if ($('sheet').hidden) render(); }, 60000);
-
-// ---------- Videos (im Handy-Speicher, IndexedDB) ----------
-const idb = new Promise((ok, no) => { const r = indexedDB.open('liegestuetz', 1); r.onupgradeneeded = () => r.result.createObjectStore('videos'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-const vput = async (k, blob) => { const d = await idb; return new Promise((ok, no) => { const t = d.transaction('videos', 'readwrite'); t.objectStore('videos').put(blob, k); t.oncomplete = ok; t.onerror = () => no(t.error); }); };
-const vget = async k => { const d = await idb; return new Promise(ok => { const r = d.transaction('videos').objectStore('videos').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); };
-const vdel = async k => { const d = await idb; d.transaction('videos', 'readwrite').objectStore('videos').delete(k); };
+document.addEventListener('click', async e => {
+  const p = e.target.dataset?.play; if (!p) return;
+  const r = await SB.storage.from('videos').createSignedUrl(p, 3600);
+  if (r.error) return;
+  $('pv').src = r.data.signedUrl; $('player').hidden = false; $('pv').play().catch(() => {});
+});
+$('pclose').onclick = () => { $('pv').pause(); $('pv').removeAttribute('src'); $('player').hidden = true; };
 
 let file = null, url = null;
 function pickFile(f) {
-  if (!f) return; file = f;
-  if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f);
-  $('prev2').src = url; $('prev2').hidden = false;
-  $('save').disabled = false; $('noVid').hidden = true;
+  if (!f) return;
+  $('sErr').textContent = '';
+  if (f.size > MAX_MB * 1048576) { $('sErr').textContent = `Video ist ${Math.round(f.size / 1048576)} MB groß, erlaubt sind ${MAX_MB} MB. Teil den Satz in kürzere Videos auf.`; return; }
+  file = f; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f);
+  $('prev2').src = url; $('prev2').hidden = false; $('save').disabled = false; $('noVid').hidden = true;
 }
-$('recV').onchange = e => pickFile(e.target.files[0]);
-$('pickV').onchange = e => pickFile(e.target.files[0]);
+$('recV').onchange = e => { pickFile(e.target.files[0]); e.target.value = ''; };
+$('pickV').onchange = e => { pickFile(e.target.files[0]); e.target.value = ''; };
 $('start').onclick = () => {
-  file = null; $('prev2').hidden = true; $('prev2').removeAttribute('src'); $('save').disabled = true; $('noVid').hidden = false;
-  const left = target(today0()) - doneOn(today0());
-  const goal = target(today0()), done = doneOn(today0());
+  file = null; $('prev2').hidden = true; $('prev2').removeAttribute('src'); $('save').disabled = true; $('noVid').hidden = false; $('sErr').textContent = '';
+  const t = today0(), goal = target(t), done = doneOn(me.id, t), left = goal - done;
   $('plan').textContent = left > 0 ? (done ? `Heute ${goal} · ${done} geschafft · noch ${left}` : `Heute sind ${goal} dran`) : `Ziel von ${goal} geschafft – Extra-Satz`;
-  const opts = left > 0 ? [[left, left === goal ? 'Alle' : 'Rest'], [Math.ceil(left / 2), 'Hälfte'], [Math.ceil(left / 3), 'Drittel'], [Math.ceil(left / 4), 'Viertel']] : [[10, '10'], [20, '20']];
-  const seen = new Set();
-  $('chips').innerHTML = opts.filter(([v]) => v > 0 && !seen.has(v) && seen.add(v)).map(([v, l], i) => `<button data-v="${v}" class="${i ? '' : 'on'}">${l}${l == v ? '' : ` · ${v}`}</button>`).join('');
-  $('n').value = opts[0][0];
+  $('n').value = left > 0 ? left : 10;
   $('sheet').hidden = false; document.body.style.overflow = 'hidden';
 };
 const closeSheet = () => { $('sheet').hidden = true; document.body.style.overflow = ''; $('prev2').pause(); render(); };
 $('close').onclick = closeSheet;
-$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('n').value = b.dataset.v; [...$('chips').children].forEach(c => c.classList.toggle('on', c === b)); };
-$('n').oninput = () => [...$('chips').children].forEach(c => c.classList.toggle('on', c.dataset.v === $('n').value));
-$('minus').onclick = () => { $('n').value = Math.max(1, (+$('n').value || 1) - 1); $('n').oninput(); };
-$('plus').onclick = () => { $('n').value = (+$('n').value || 0) + 1; $('n').oninput(); };
+$('minus').onclick = () => { $('n').value = Math.max(1, (+$('n').value || 1) - 1); };
+$('plus').onclick = () => { $('n').value = (+$('n').value || 0) + 1; };
 $('save').onclick = async () => {
   const n = Math.round(+$('n').value); if (!(n > 0) || !file) return;
-  $('save').disabled = true; $('save').textContent = 'Speichert …';
-  const now = new Date(), id = 'v' + now.getTime();
-  let vid = id;
-  try { await vput(id, file); } catch { vid = null; }
-  (data.days[iso(today0())] ||= { sets: [] }).sets.push({ n, time: now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), vid });
-  save(); $('save').textContent = 'Speichern';
-  if (!vid) alert('Das Video passte nicht mehr in den Speicher, die Zahl ist trotzdem gespeichert.');
-  closeSheet();
+  $('save').disabled = true; $('save').textContent = 'Lädt hoch …'; $('sErr').textContent = '';
+  const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+  const path = `${me.id}/${iso(today0())}-${Date.now()}.${ext}`;
+  try {
+    const up = await SB.storage.from('videos').upload(path, file, { contentType: file.type || 'video/mp4' });
+    if (up.error) throw up.error;
+    const ins = await SB.from('sets').insert({ n, video_path: path });
+    if (ins.error) { await SB.storage.from('videos').remove([path]); throw ins.error; }
+    await refresh(); closeSheet();
+  } catch (e) {
+    $('sErr').textContent = 'Hat nicht geklappt: ' + (e.message || e) + '. Internet prüfen und nochmal versuchen.';
+    $('save').disabled = false;
+  }
+  $('save').textContent = 'Speichern';
 };
-async function play(k) {
-  const b = await vget(k); if (!b) return;
-  $('pv').src = URL.createObjectURL(b); $('player').hidden = false; $('pv').play().catch(() => {});
+
+// ---------- Anmelden ----------
+let signup = false;
+const mode = up => { signup = up; $('tIn').classList.toggle('on', !up); $('tUp').classList.toggle('on', up); $('nameBox').hidden = !up; $('lGo').textContent = up ? 'Registrieren' : 'Anmelden'; $('lPw').autocomplete = up ? 'new-password' : 'current-password'; $('lErr').textContent = ''; };
+$('tIn').onclick = () => mode(false); $('tUp').onclick = () => mode(true);
+const DE = m => /Invalid login/i.test(m) ? 'E-Mail oder Passwort falsch.' : /already registered/i.test(m) ? 'Diese E-Mail ist schon registriert – bitte anmelden.' : /at least 6/i.test(m) ? 'Passwort braucht mindestens 6 Zeichen.' : m;
+$('lf').onsubmit = async e => {
+  e.preventDefault(); $('lErr').textContent = ''; $('lGo').disabled = true;
+  const email = $('lMail').value.trim(), password = $('lPw').value, nm = $('lName').value.trim();
+  try {
+    if (signup) {
+      if (!nm) throw new Error('Bitte deinen Namen eintragen.');
+      const r = await SB.auth.signUp({ email, password }); if (r.error) throw r.error;
+      const j = await SB.rpc('join_challenge', { p_name: nm }); if (j.error) throw j.error;
+    } else {
+      const r = await SB.auth.signInWithPassword({ email, password }); if (r.error) throw r.error;
+    }
+    await boot();
+  } catch (e) { $('lErr').textContent = DE(e.message || String(e)); }
+  $('lGo').disabled = false;
+};
+$('jGo').onclick = async () => {
+  const nm = $('jName').value.trim(); if (!nm) return;
+  const j = await SB.rpc('join_challenge', { p_name: nm });
+  if (j.error) { $('jErr').textContent = j.error.message; return; }
+  boot();
+};
+const out = async () => { await SB.auth.signOut(); boot(); };
+$('jOut').onclick = out; $('logout').onclick = out;
+
+async function boot() {
+  const { data: { session } } = await SB.auth.getSession();
+  $('boot').hidden = true;
+  for (const id of ['login', 'join', 'app']) $(id).hidden = true;
+  if (!session) { $('login').hidden = false; return; }
+  me = session.user;
+  try { await load(); } catch (e) { $('app').hidden = false; $('rest').textContent = 'Keine Verbindung. Seite neu laden.'; return; }
+  if (!players.some(p => p.id === me.id)) { $('join').hidden = false; return; }
+  $('app').hidden = false;
+  render();
+  cleanup().then(render).catch(() => {});
 }
-$('pclose').onclick = () => { $('pv').pause(); URL.revokeObjectURL($('pv').src); $('player').hidden = true; };
-document.addEventListener('click', e => { const k = e.target.dataset?.play; if (k) play(k); });
+boot();
+setInterval(() => { if (me && $('sheet').hidden && !document.hidden) refresh(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(); });
+}
 </script>
 </body>
 </html>
