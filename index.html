@@ -100,6 +100,19 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 #player .pnote{color:#ddd;text-align:center;font-size:14px;margin-top:8px}
 #player button{margin:14px auto 0;min-height:52px;padding:0 28px;border-radius:28px;border:0;background:#fff;color:#111;font-weight:800;font-size:17px}
 
+/* Kamera */
+#camL{position:fixed;inset:0;background:#000;z-index:15;color:#fff}
+#camCv{width:100%;height:100%;object-fit:contain;display:block}
+#camVid{display:none}
+#camTop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 14px;text-align:center;font-weight:800;font-size:18px;background:#000a}
+#camTop.rec{background:var(--acc)}
+#camBot{position:absolute;left:0;right:0;bottom:0;padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;gap:12px;align-items:center;background:linear-gradient(#0000,#000b)}
+#camGo{flex:1;min-height:68px;border:0;border-radius:36px;background:var(--acc);color:#fff;font-weight:900;font-size:22px}
+#camGo.stop{background:#fff;color:#111}
+#camX,#camFlip{min-width:60px;height:60px;border-radius:30px;border:2px solid #fff8;background:#0006;color:#fff;font-size:15px;font-weight:700;padding:0 12px}
+.sets .wait span{color:var(--ink)}
+.sets .bad span{color:var(--acc);font-weight:700}
+
 /* Login */
 #login h1{font:900 clamp(36px,10vw,52px)/1.05 Archivo,sans-serif;color:var(--acc);margin:20px 0 8px}
 #login label{display:block;font-weight:700;margin:14px 0 4px}
@@ -174,9 +187,9 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 <div id="sheet" class="layer" hidden><div class="wrap">
 <h2>Satz eintragen</h2>
 <p class="hint">Die Anzahl steht schon auf dem, was heute noch fehlt. Machst du weniger, trag einfach ein, wie viele es in diesem Video waren.</p>
-<label class="pick">Video aufnehmen<input type="file" id="recV" accept="video/*" capture="user"></label>
+<button class="pick" id="camBtn" style="border:0">Aufnahme starten</button>
+<label class="pick" id="recL" hidden>Video aufnehmen<input type="file" id="recV" accept="video/*" capture="user"></label>
 <label class="pick sec">Video aus Galerie wählen<input type="file" id="pickV" accept="video/*"></label>
-<p class="hint" id="wait" hidden style="text-align:center;font-weight:700">Video wird verkleinert. Safari offen und den Bildschirm an lassen – das dauert etwa halb so lang wie das Video.</p>
 <video id="prev2" controls playsinline hidden></video>
 <p class="hint" id="size" style="text-align:center"></p>
 <p id="plan" style="text-align:center;font-weight:800;font-size:18px;margin-top:8px"></p>
@@ -184,9 +197,14 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 calc(env(safe-area-inset-b
 <div class="num"><button id="minus" aria-label="Eins weniger">−</button><input id="n" type="number" inputmode="numeric" min="1" value="10" aria-label="Anzahl"><button id="plus" aria-label="Eins mehr">+</button></div>
 <div class="err" id="sErr" style="text-align:center"></div>
 <div class="row"><button class="ghost" id="close">Abbrechen</button><button class="main" id="save" disabled>Speichern</button></div>
-<p class="hint" id="noVid" style="text-align:center;margin-top:10px">Ohne Video kein Speichern – das Video ist der Beweis. Lange Videos werden automatisch verkleinert und als Zeitraffer gespeichert.</p>
+<p class="hint" id="noVid" style="text-align:center;margin-top:10px">Ohne Video kein Speichern – das Video ist der Beweis. Nach „Speichern“ lädt es im Hintergrund hoch, du musst nicht warten.</p>
 </div></div>
 
+<div id="camL" hidden>
+<canvas id="camCv"></canvas><video id="camVid" muted playsinline autoplay></video>
+<div id="camTop">Handy hochkant hinstellen, ganzer Körper im Bild</div>
+<div id="camBot"><button id="camX">Abbrechen</button><button id="camGo">Aufnahme starten</button><button id="camFlip" aria-label="Kamera wechseln">⟲</button></div>
+</div>
 <div id="player" hidden><video id="pv" controls playsinline></video><div class="speeds" id="speeds"><button data-r="0.25">¼×</button><button data-r="0.5">½×</button><button data-r="1" class="on">1×</button><button data-r="2">2×</button></div><p class="pnote">Zeitraffer? Mit ½× oder ¼× lässt sich gut mitzählen.</p><button id="pclose">Schließen</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -249,7 +267,10 @@ function render() {
   $('rest').textContent = done >= goal ? 'Geschafft für heute ✓' : `Noch ${goal - done} Liegestütze bis 23:59 Uhr`;
   $('bar').style.width = Math.min(100, done / goal * 100) + '%';
   const mine = setsOf(me.id, k);
-  $('sets').innerHTML = mine.length ? mine.map(s => setRow(s, true)).join('') : '<li class="empty">Noch kein Satz heute.</li>';
+  const jobs = pending.map((j, i) => j.err
+    ? `<li class="bad" data-job="${i}"><b>${j.n}</b><span>Fehler: ${esc(j.err)}</span><button class="play" data-retry="${i}">Nochmal</button><button data-drop="${i}">Verwerfen</button></li>`
+    : `<li class="wait" data-job="${i}"><b>${j.n}</b><span>⏳ ${esc(j.msg)}</span></li>`).join('');
+  $('sets').innerHTML = (mine.length || jobs) ? mine.map(s => setRow(s, true)).join('') + jobs + (pending.some(j => !j.err) ? '<li class="empty">Safari bitte offen lassen, bis alles hochgeladen ist.</li>' : '') : '<li class="empty">Noch kein Satz heute.</li>';
 
   // Duell
   const lostBy = [];
@@ -302,6 +323,9 @@ async function refresh() { try { await load(); render(); } catch {} }
 
 // ---------- Bedienung ----------
 $('sets').onclick = async e => {
+  const rt = e.target.dataset.retry, dr = e.target.dataset.drop;
+  if (rt != null) { runJob(pending[+rt]); return; }
+  if (dr != null) { pending.splice(+dr, 1); render(); return; }
   const a = e.target.dataset.ask, d = e.target.dataset.del;
   if (a != null) { delAsk = +a; render(); }
   if (d != null) {
@@ -324,15 +348,15 @@ const setRate = r => { $('pv').playbackRate = r; $('pv').defaultPlaybackRate = r
 $('speeds').onclick = e => { const r = e.target.dataset.r; if (r) setRate(+r); };
 $('pclose').onclick = () => { $('pv').pause(); $('pv').removeAttribute('src'); $('player').hidden = true; };
 
-let file = null, url = null, job = 0;
+let file = null, url = null, fromCam = false, pending = [];
 // Video im Handy verkleinern: max. 640 px, ~0,9 Mbit/s. Lange Videos werden als Zeitraffer
-// (2×, 4× …) aufgenommen, damit sie unter 50 MB bleiben. Datum, Uhrzeit und Tempo werden eingeblendet.
+// (2×, 4× …) gespeichert, damit sie unter 50 MB bleiben. Datum, Uhrzeit und Tempo werden eingeblendet.
 const BITRATE = 900000, LIMIT = 44 * 8 * 1e6 / BITRATE; // Sekunden Ausgabe, die in ~44 MB passen
 function recType() {
   if (!window.MediaRecorder) return null;
   return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || null;
 }
-async function shrink(f, my) {
+async function shrink(f, prog) {
   const type = recType(); if (!type) throw new Error('kein Rekorder');
   const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
   v.src = URL.createObjectURL(f);
@@ -357,8 +381,7 @@ async function shrink(f, my) {
     const tw = ctx.measureText(stamp).width; ctx.fillRect(8, 8, tw + 16, H / 18);
     ctx.fillStyle = '#fff'; ctx.fillText(stamp, 16, 8 + H / 24);
     const p = Math.min(1, v.currentTime / dur);
-    $('save').textContent = `Wird verkleinert … ${Math.round(p * 100)} %`;
-    if (job !== my) { v.pause(); rec.state !== 'inactive' && rec.stop(); return; }
+    prog(Math.round(p * 100));
     if (!v.ended) v.requestVideoFrameCallback ? v.requestVideoFrameCallback(draw) : requestAnimationFrame(draw);
   };
   draw(); rec.start(1000);
@@ -366,53 +389,127 @@ async function shrink(f, my) {
   v.requestVideoFrameCallback ? v.requestVideoFrameCallback(draw) : requestAnimationFrame(draw);
   await new Promise(ok => v.onended = ok);
   draw(); rec.stop(); await done; URL.revokeObjectURL(v.src);
-  if (job !== my) throw new Error('abgebrochen');
   return new Blob(parts, { type: type.split(';')[0] });
 }
-async function pickFile(f) {
-  if (!f) return;
-  const my = ++job;
-  $('sErr').textContent = ''; $('noVid').hidden = true; $('save').disabled = true; $('prev2').hidden = true;
-  $('wait').hidden = false;
-  let out = null;
-  try { out = await shrink(f, my); } catch (e) { if (job !== my) return; }
-  if (job !== my) return;
-  $('wait').hidden = true; $('save').textContent = 'Speichern';
-  if (!out || !out.size) out = f; // Verkleinern ging nicht: Original nehmen
-  if (out.size > MAX_MB * 1048576) { $('sErr').textContent = `Video ist auch verkleinert noch ${Math.round(out.size / 1048576)} MB groß (erlaubt ${MAX_MB} MB). Teil den Satz in kürzere Videos auf.`; return; }
-  file = out; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(out);
-  $('prev2').src = url; $('prev2').hidden = false; $('save').disabled = false;
-  $('size').textContent = `Video: ${(out.size / 1048576).toFixed(1)} MB` + (out === f ? '' : ` (vorher ${(f.size / 1048576).toFixed(0)} MB)`);
+
+// ---------- Hintergrund-Aufträge: verkleinern, hochladen, eintragen ----------
+let lock = null;
+async function keepAwake(on) {
+  try { if (on && !lock && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); if (!on && lock) { await lock.release(); lock = null; } } catch {}
 }
-$('recV').onchange = e => { pickFile(e.target.files[0]); e.target.value = ''; };
-$('pickV').onchange = e => { pickFile(e.target.files[0]); e.target.value = ''; };
+function addJob(n, src, small) {
+  const j = { n, src, small, msg: small ? 'wird hochgeladen …' : 'wird verkleinert …', err: '' };
+  pending.push(j); render(); runJob(j);
+}
+async function runJob(j) {
+  j.err = ''; keepAwake(true);
+  try {
+    let blob = j.src;
+    if (!j.small) {
+      j.msg = 'wird verkleinert …'; render();
+      try { blob = await shrink(j.src, p => { j.msg = `wird verkleinert … ${p} %`; renderPending(); }); } catch { blob = j.src; }
+      if (!blob?.size) blob = j.src;
+      j.src = blob; j.small = true;
+    }
+    if (blob.size > MAX_MB * 1048576) throw new Error(`Video ist ${Math.round(blob.size / 1048576)} MB groß (erlaubt ${MAX_MB} MB). Bitte in kürzere Sätze aufteilen`);
+    j.msg = 'wird hochgeladen …'; renderPending();
+    const ext = /webm/.test(blob.type) ? 'webm' : /quicktime/.test(blob.type) ? 'mov' : 'mp4';
+    const path = `${me.id}/${iso(today0())}-${Date.now()}.${ext}`;
+    const up = await SB.storage.from('videos').upload(path, blob, { contentType: (blob.type || 'video/mp4').split(';')[0] });
+    if (up.error) throw up.error;
+    const ins = await SB.from('sets').insert({ n: j.n, video_path: path });
+    if (ins.error) { await SB.storage.from('videos').remove([path]); throw ins.error; }
+    pending = pending.filter(x => x !== j);
+    await refresh();
+  } catch (e) { j.err = (e.message || String(e)); render(); }
+  if (!pending.some(x => !x.err)) keepAwake(false);
+}
+function renderPending() {
+  document.querySelectorAll('[data-job]').forEach(li => { const j = pending[+li.dataset.job]; if (j && !j.err) li.querySelector('span').textContent = '⏳ ' + j.msg; });
+}
+window.addEventListener('beforeunload', e => { if (pending.some(j => !j.err)) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- Aufnahme direkt in der App (gleich klein, kein Warten) ----------
+const REC_BITS = 500000, REC_MAX = 12 * 60; // ~3,7 MB pro Minute, max. 12 Minuten pro Video
+let cam = null, camFacing = 'user', camRec = null, camParts = [], camT0 = 0;
+const canCam = !!(navigator.mediaDevices?.getUserMedia && recType());
+if (!canCam) { $('camBtn').hidden = true; $('recL').hidden = false; }
+async function camOpen() {
+  $('camL').hidden = false; $('camTop').className = ''; $('camTop').textContent = 'Handy hochkant hinstellen, ganzer Körper im Bild';
+  $('camGo').textContent = 'Aufnahme starten'; $('camGo').classList.remove('stop');
+  try { await camStream(); } catch { $('camTop').textContent = 'Kamera nicht erlaubt. In Safari: aA → Website-Einstellungen → Kamera erlauben.'; return; }
+  keepAwake(true); requestAnimationFrame(camDraw);
+}
+async function camStream() {
+  if (cam) cam.getTracks().forEach(t => t.stop());
+  cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  $('camVid').srcObject = cam; await $('camVid').play();
+}
+function camDraw() {
+  if (!cam) return;
+  const v = $('camVid'), cv = $('camCv');
+  if (v.videoWidth) {
+    const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)), W = Math.round(v.videoWidth * k / 2) * 2, H = Math.round(v.videoHeight * k / 2) * 2;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.save(); if (camFacing === 'user') { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(v, 0, 0, W, H); g.restore();
+    const stamp = new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    g.font = `700 ${Math.round(Math.max(W, H) / 34)}px Archivo, sans-serif`;
+    const tw = g.measureText(stamp).width, fh = Math.max(W, H) / 26;
+    g.fillStyle = '#0009'; g.fillRect(8, 8, tw + 16, fh); g.fillStyle = '#fff'; g.fillText(stamp, 16, 8 + fh * .75);
+  }
+  if (camRec) {
+    const sec = Math.floor((performance.now() - camT0) / 1000);
+    $('camTop').textContent = `● Aufnahme ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` + (sec > REC_MAX - 60 ? ' – gleich Schluss, max. 12 Min.' : '');
+    if (sec >= REC_MAX) camStop();
+  }
+  requestAnimationFrame(camDraw);
+}
+function camStart() {
+  camParts = []; camRec = new MediaRecorder($('camCv').captureStream(30), { mimeType: recType(), videoBitsPerSecond: REC_BITS });
+  camRec.ondataavailable = e => e.data.size && camParts.push(e.data);
+  camRec.start(1000); camT0 = performance.now();
+  $('camTop').className = 'rec'; $('camGo').textContent = 'Stopp'; $('camGo').classList.add('stop'); $('camFlip').hidden = true;
+}
+function camStop() {
+  const r = camRec; if (!r) return; camRec = null;
+  r.onstop = () => { const blob = new Blob(camParts, { type: r.mimeType.split(';')[0] }); camClose(); useVideo(blob, true); };
+  r.stop();
+}
+function camClose() {
+  if (camRec) { camRec.onstop = null; camRec.stop(); camRec = null; }
+  if (cam) cam.getTracks().forEach(t => t.stop()); cam = null;
+  $('camL').hidden = true; $('camFlip').hidden = false;
+  if (!pending.some(x => !x.err)) keepAwake(false);
+}
+$('camBtn').onclick = camOpen;
+$('camGo').onclick = () => camRec ? camStop() : camStart();
+$('camX').onclick = camClose;
+$('camFlip').onclick = async () => { camFacing = camFacing === 'user' ? 'environment' : 'user'; try { await camStream(); } catch {} };
+
+function useVideo(f, small) {
+  if (!f || !f.size) return;
+  file = f; fromCam = small; $('sErr').textContent = ''; $('noVid').hidden = true;
+  if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f);
+  $('prev2').src = url; $('prev2').hidden = false; $('save').disabled = false;
+  $('size').textContent = small ? `Video: ${(f.size / 1048576).toFixed(1)} MB` : `Video: ${(f.size / 1048576).toFixed(0)} MB – wird nach dem Speichern im Hintergrund verkleinert`;
+}
+$('recV').onchange = e => { useVideo(e.target.files[0], false); e.target.value = ''; };
+$('pickV').onchange = e => { useVideo(e.target.files[0], false); e.target.value = ''; };
 $('start').onclick = () => {
-  file = null; $('prev2').hidden = true; $('prev2').removeAttribute('src'); $('save').disabled = true; $('noVid').hidden = false; $('sErr').textContent = '';
-  const t = today0(), goal = target(t), done = doneOn(me.id, t), left = goal - done;
+  file = null; $('prev2').hidden = true; $('prev2').removeAttribute('src'); $('save').disabled = true; $('noVid').hidden = false; $('sErr').textContent = ''; $('size').textContent = '';
+  const t = today0(), goal = target(t), done = doneOn(me.id, t) + pending.reduce((a, j) => a + j.n, 0), left = goal - done;
   $('plan').textContent = left > 0 ? (done ? `Heute ${goal} · ${done} geschafft · noch ${left}` : `Heute sind ${goal} dran`) : `Ziel von ${goal} geschafft – Extra-Satz`;
   $('n').value = left > 0 ? left : 10;
   $('sheet').hidden = false; document.body.style.overflow = 'hidden';
 };
-const closeSheet = () => { job++; $('wait').hidden = true; $('size').textContent = ''; $('save').textContent = 'Speichern'; $('sheet').hidden = true; document.body.style.overflow = ''; $('prev2').pause(); render(); };
+const closeSheet = () => { $('sheet').hidden = true; document.body.style.overflow = ''; $('prev2').pause(); render(); };
 $('close').onclick = closeSheet;
 $('minus').onclick = () => { $('n').value = Math.max(1, (+$('n').value || 1) - 1); };
 $('plus').onclick = () => { $('n').value = (+$('n').value || 0) + 1; };
-$('save').onclick = async () => {
+$('save').onclick = () => {
   const n = Math.round(+$('n').value); if (!(n > 0) || !file) return;
-  $('save').disabled = true; $('save').textContent = 'Lädt hoch …'; $('sErr').textContent = '';
-  const ext = /webm/.test(file.type) ? 'webm' : /quicktime/.test(file.type) ? 'mov' : 'mp4';
-  const path = `${me.id}/${iso(today0())}-${Date.now()}.${ext}`;
-  try {
-    const up = await SB.storage.from('videos').upload(path, file, { contentType: (file.type || 'video/mp4').split(';')[0] });
-    if (up.error) throw up.error;
-    const ins = await SB.from('sets').insert({ n, video_path: path });
-    if (ins.error) { await SB.storage.from('videos').remove([path]); throw ins.error; }
-    await refresh(); closeSheet();
-  } catch (e) {
-    $('sErr').textContent = 'Hat nicht geklappt: ' + (e.message || e) + '. Internet prüfen und nochmal versuchen.';
-    $('save').disabled = false;
-  }
-  $('save').textContent = 'Speichern';
+  addJob(n, file, fromCam); file = null; closeSheet();
 };
 
 // ---------- Anmelden ----------
